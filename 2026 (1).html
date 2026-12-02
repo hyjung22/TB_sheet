@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026년 교직원 일반결핵검진 실시결과 (자체 보관 문서)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- SheetJS for real Excel (.xlsx) Import & Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f6f9;
+      color: #1e293b;
+    }
+    /* 엑셀 스타일 테이블 스크롤 및 고정 헤더 */
+    .excel-table-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .excel-table th {
+      background-color: #f1f5f9;
+      border-bottom: 2px solid #cbd5e1;
+      border-right: 1px solid #e2e8f0;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .excel-table td {
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    .excel-table tr:hover td {
+      background-color: #f8fafc;
+    }
+    /* 인라인 입력 필드 스타일 (관리자 모드) */
+    .admin-cell-input {
+      width: 100%;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid transparent;
+      border-radius: 0.375rem;
+      background-color: transparent;
+      transition: all 0.15s ease;
+    }
+    .admin-cell-input:hover {
+      border-color: #cbd5e1;
+      background-color: #ffffff;
+    }
+    .admin-cell-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 / 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="p-2.5 bg-blue-600 text-white rounded-xl shadow-sm shrink-0 mt-0.5 sm:mt-0">
+          <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+              2026년 교직원 일반결핵검진 실시결과
+            </h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+              자체 보관 문서
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            교직원 본인의 성명을 찾아 검진병원명과 검진일자를 입력해 주시기 바랍니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 우측 관리자 컨트롤 영역 -->
+      <div class="flex items-center gap-2 self-end sm:self-center">
+        <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          클라우드 연결 중...
+        </span>
+
+        <button id="adminToggleBtn" onclick="handleAdminButtonClick()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm bg-slate-800 hover:bg-slate-900 text-white">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span>관리자 모드</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. 입력 주의사항 공지 박스 -->
+    <section class="bg-amber-50/90 border-l-4 border-amber-500 rounded-r-2xl rounded-l-md p-5 shadow-sm border border-amber-200/80">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="p-1.5 bg-amber-100 text-amber-700 rounded-lg">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+        <h2 class="text-base sm:text-lg font-bold text-amber-950">입력 주의사항 (필독)</h2>
+      </div>
+      <div class="space-y-2 text-sm sm:text-[15px] text-slate-800 leading-relaxed pl-1">
+        <p class="font-semibold text-red-700 flex items-start gap-2">
+          <span class="shrink-0">1.</span>
+          <span>작년에 했어도 <span class="underline decoration-red-400 decoration-2 underline-offset-2 font-bold">매년 해야 하는 !! 결핵검진 (x-ray)</span></span>
+        </p>
+        <p class="font-bold text-blue-900 flex items-start gap-2">
+          <span class="shrink-0">2.</span>
+          <span><span class="bg-blue-100 text-blue-900 px-2 py-0.5 rounded font-bold">12/23(수)</span> 까지 입력 부탁드립니다.</span>
+        </p>
+        <div class="pt-0.5">
+          <p class="font-bold text-slate-900 flex items-start gap-2">
+            <span class="shrink-0">3.</span>
+            <span>대상 안내</span>
+          </p>
+          <ul class="mt-1.5 ml-6 space-y-1.5 text-slate-700 bg-white/75 p-3.5 rounded-xl border border-amber-200/70">
+            <li class="flex flex-col sm:flex-row sm:items-baseline gap-1">
+              <span class="font-semibold text-slate-900 shrink-0">1) 신규, 기간제 선생님</span>
+              <span class="text-slate-600">- 올해 채용검진 실시한 경우 <span class="font-semibold text-blue-700">&gt; 해당 병원 및 날짜 입력</span></span>
+            </li>
+            <li class="flex flex-col sm:flex-row sm:items-baseline gap-1">
+              <span class="font-semibold text-slate-900 shrink-0">2) 짝수년생</span>
+              <span class="text-slate-600">- 올해 국가검진 실시 <span class="font-semibold text-blue-700">&gt; 국가검진 진행 병원 및 날짜 입력</span></span>
+            </li>
+            <li class="flex flex-col sm:flex-row sm:items-baseline gap-1">
+              <span class="font-semibold text-slate-900 shrink-0">3) 급식실</span>
+              <span class="text-slate-600"><span class="font-semibold text-teal-700">&gt; 매 년 보건소에서 별도 실시</span></span>
+            </li>
+            <li class="flex flex-col sm:flex-row sm:items-baseline gap-1">
+              <span class="font-semibold text-slate-900 shrink-0">4) 위 해당 x</span>
+              <span class="text-slate-600"><span class="font-semibold text-teal-700">&gt; 학교 실시 했음</span> (담당자 일괄 처리 · 별도 입력 불필요)</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 관리자 전용 도구 패널 (관리자 로그인 시에만 노출) -->
+    <section id="adminPanel" class="hidden bg-slate-900 text-white rounded-2xl p-5 shadow-lg border border-slate-700 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-700 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/30">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-white">관리자 모드 활성화됨</h2>
+              <span class="px-2 py-0.5 text-xs font-semibold bg-amber-500 text-slate-950 rounded-md">전체 열람·편집 가능</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+              모든 교직원의 병원명과 검진일자를 확인·직접 수정하거나, 엑셀 명단 업로드 및 결과 다운로드를 할 수 있습니다.
+            </p>
+          </div>
+        </div>
+        <button onclick="logoutAdmin()" class="self-start md:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          관리자 모드 종료
+        </button>
+      </div>
+
+      <!-- 관리자 액션 버튼 모음 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <!-- 엑셀 명단 업로드 -->
+        <button onclick="openBulkImportModal()" class="flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+          <span>명단 엑셀 등록/붙여넣기</span>
+        </button>
+
+        <!-- 학교실시 일괄 설정 -->
+        <button onclick="openBulkSchoolModal()" class="flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+          <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+          <span>학교실시 병원/일자 일괄</span>
+        </button>
+
+        <!-- 개별 인원 추가 -->
+        <button onclick="openAddStaffModal()" class="flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs sm:text-sm border border-slate-600 transition">
+          <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i>
+          <span>교직원 1명 추가</span>
+        </button>
+
+        <!-- 결과 엑셀 다운로드 (관리자 전용) -->
+        <button onclick="downloadExcel()" class="flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition shadow-sm">
+          <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+          <span>전체 결과 엑셀 다운로드</span>
+        </button>
+
+        <!-- 샘플 초기화 / 전체 삭제 -->
+        <button onclick="openResetModal()" class="flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 font-semibold text-xs sm:text-sm border border-rose-800 transition">
+          <i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i>
+          <span>명단 비우기 / 초기화</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 검색 및 필터 바 (일반 사용자 엑셀 다운로드 제거됨) -->
+    <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <!-- 부서 필터 -->
+      <div class="relative sm:w-44">
+        <select id="deptFilter" onchange="renderTable()" class="w-full pl-3 pr-8 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="ALL">전체 부서</option>
+        </select>
+      </div>
+
+      <!-- 상태 필터 -->
+      <div class="relative sm:w-52">
+        <select id="statusFilter" onchange="renderTable()" class="w-full pl-3 pr-8 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="ALL">전체 상태</option>
+          <option value="PENDING">미제출만 보기</option>
+          <option value="SUBMITTED">제출완료만 보기</option>
+          <option value="SCHOOL">학교실시 (제출필요X)</option>
+        </select>
+      </div>
+
+      <!-- 성명 검색 -->
+      <div class="relative flex-1">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="searchInput" oninput="renderTable()" placeholder="성명 또는 부서 검색..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+      </div>
+    </section>
+
+    <!-- 4. 엑셀 시트 스타일 교직원 검진 결과 테이블 -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- 개인정보 보호 안내 띠 -->
+      <div id="privacyBanner" class="bg-blue-50/80 border-b border-blue-100 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-blue-800">
+        <div class="flex items-center gap-2">
+          <i data-lucide="eye-off" class="w-4 h-4 text-blue-600 shrink-0"></i>
+          <span>개인정보 보호를 위해 <strong>다른 교직원의 검진병원명과 검진일자는 비공개 처리</strong>되며, 본인이 입력한 내역만 화면에 표시됩니다.</span>
+        </div>
+        <span class="text-xs text-blue-600 font-medium">※ 본인 행의 [입력하기] 버튼을 눌러 작성해 주세요.</span>
+      </div>
+
+      <div class="excel-table-wrapper">
+        <table class="w-full text-left border-collapse excel-table">
+          <thead>
+            <tr class="text-xs sm:text-sm">
+              <th class="py-3.5 px-3 text-center w-14">번호</th>
+              <th class="py-3.5 px-4 w-36 sm:w-44">부서</th>
+              <th class="py-3.5 px-4 w-28 sm:w-32">성명</th>
+              <th class="py-3.5 px-4 w-44 sm:w-52 text-center">제출 여부</th>
+              <th class="py-3.5 px-4 min-w-[180px]">검진병원명</th>
+              <th class="py-3.5 px-4 w-44">검진일자 <span class="font-normal text-xs text-slate-500">(2026.xx.xx)</span></th>
+              <th class="py-3.5 px-4 w-32 text-center">입력 / 관리</th>
+            </tr>
+          </thead>
+          <tbody id="staffTableBody" class="text-sm divide-y divide-slate-200">
+            <!-- JavaScript로 동적 렌더링 -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 데이터 없음 상태 -->
+      <div id="emptyState" class="hidden py-14 px-4 text-center space-y-3">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-400">
+          <i data-lucide="users" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-base font-semibold text-slate-700">등록된 교직원 명단이 없습니다.</p>
+          <p class="text-sm text-slate-500 mt-1">우측 상단 <strong>[관리자 모드]</strong>(비밀번호: 802059)에 접속해 엑셀 명단을 업로드하거나 샘플 명단을 불러와 주세요.</p>
+        </div>
+        <div id="emptyAdminQuickBtn" class="hidden pt-2">
+          <button onclick="restoreSampleStaff()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            테스트용 샘플 명단 불러오기
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+    2026년 교직원 일반결핵검진 실시결과 (자체 보관 문서) · 제출 기한: 2026. 12. 23.(수)
+  </footer>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 모달 1: 교직원 본인 입력 모달 -->
+  <!-- ===================================================================== -->
+  <div id="entryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-blue-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-edit" class="w-5 h-5"></i>
+          <h3 class="font-bold text-base">일반결핵검진 실시결과 입력</h3>
+        </div>
+        <button type="button" onclick="closeModal('entryModal')" class="text-blue-100 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="submitStaffEntry(event)" class="p-5 space-y-4">
+        <input type="hidden" id="entryStaffId" />
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">대상 교직원</span>
+          <span id="entryStaffInfo" class="text-sm font-bold text-slate-900"></span>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">검진병원명 <span class="text-rose-500">*</span></label>
+          <input type="text" id="entryHospital" required placeholder="예: 한마음내과의원, 한국건강관리협회 등" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">검진일자 <span class="text-rose-500">*</span></label>
+          <input type="text" id="entryDate" required maxlength="10" placeholder="예: 5.13 또는 2026.05.13" oninput="sanitizeDateTyping(this)" onblur="normalizeDateField(this)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p class="text-xs text-slate-500 mt-1">※ <strong>5.13</strong> 또는 <strong>0513</strong>만 입력하셔도 <strong>2026.05.13</strong>으로 자동 변환됩니다.</p>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 leading-relaxed">
+          제출 후에는 개인정보 보호를 위해 <strong>본인 화면에서만</strong> 입력 내용이 보이며, 다른 교직원에게는 '제출완료' 상태만 표시됩니다.
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('entryModal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">제출 완료</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 모달 2: 관리자 로그인 모달 -->
+  <!-- ===================================================================== -->
+  <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="lock" class="w-5 h-5 text-amber-400"></i>
+          <h3 class="font-bold text-base">관리자 페이지 로그인</h3>
+        </div>
+        <button type="button" onclick="closeModal('adminLoginModal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="verifyAdminPassword(event)" class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600">
+          전체 교직원의 검진 내역 열람, 엑셀 명단 등록 및 결과 다운로드를 위해 관리자 비밀번호를 입력해 주세요.
+        </p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">관리자 비밀번호</label>
+          <input type="password" id="adminPasswordInput" required placeholder="비밀번호 입력" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-800" />
+          <p id="adminLoginError" class="hidden text-xs font-semibold text-rose-600 mt-1.5">비밀번호가 일치하지 않습니다.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('adminLoginModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white">확인</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 모달 3: 엑셀 명단 일괄 등록 / 붙여넣기 모달 -->
+  <!-- ===================================================================== -->
+  <div id="bulkImportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 bg-blue-600 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+          <h3 class="font-bold text-base">교직원 명단 엑셀 일괄 등록</h3>
+        </div>
+        <button type="button" onclick="closeModal('bulkImportModal')" class="text-blue-100 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- 등록 방식 선택 -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center gap-4">
+          <span class="font-bold text-slate-700 text-xs sm:text-sm">반영 방식:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="importMode" value="REPLACE" checked class="text-blue-600 focus:ring-blue-500" />
+            <span class="font-semibold text-slate-800">기존 명단 지우고 새로 덮어쓰기</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="importMode" value="APPEND" class="text-blue-600 focus:ring-blue-500" />
+            <span class="font-semibold text-slate-800">기존 명단 아래에 추가하기</span>
+          </label>
+        </div>
+
+        <!-- 학교실시 기본값 옵션 -->
+        <div class="bg-teal-50/70 p-3.5 rounded-xl border border-teal-200 space-y-2">
+          <p class="text-xs font-bold text-teal-900">※ 엑셀 3열에 '학교실시'라고만 적힌 경우 자동 채울 기본 텍스트 (선택)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" id="importDefaultSchoolHospital" placeholder="기본 병원명 (예: 학교출장검진)" class="px-3 py-2 bg-white border border-teal-300 rounded-lg text-xs" />
+            <input type="text" id="importDefaultSchoolDate" placeholder="기본 검진일자 (예: 2026.05.13)" oninput="sanitizeDateTyping(this)" onblur="normalizeDateField(this)" class="px-3 py-2 bg-white border border-teal-300 rounded-lg text-xs font-mono" />
+          </div>
+        </div>
+
+        <!-- 방법 A: 엑셀 파일 업로드 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-slate-800">방법 1. 엑셀 파일(.xlsx, .xls, .csv) 업로드</label>
+            <button type="button" onclick="downloadTemplateExcel()" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> 등록용 양식 엑셀 받기
+            </button>
+          </div>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelFileUpload(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-300 rounded-xl p-1.5 cursor-pointer" />
+          <p class="text-xs text-slate-500">열 순서: <strong>A열: 부서 / B열: 성명</strong> (선택: C열에 병원명 또는 '학교실시', D열에 검진일자 입력 시 자동 반영)</p>
+        </div>
+
+        <hr class="border-slate-200" />
+
+        <!-- 방법 B: 엑셀 복사 후 붙여넣기 -->
+        <div class="space-y-2">
+          <label class="font-bold text-slate-800 block">방법 2. 엑셀에서 복사(Ctrl+C) 후 바로 붙여넣기(Ctrl+V)</label>
+          <textarea id="pasteDataArea" rows="6" placeholder="엑셀에서 [부서] [성명] 열을 드래그 복사해서 여기에 붙여넣으세요.&#10;예시:&#10;교무부	홍길동&#10;연구부	김영희	학교출장검진	2026.05.13" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div class="flex justify-end">
+            <button type="button" onclick="processPastedData()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+              붙여넣은 명단 반영하기
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 모달 4: 학교실시 대상자 병원명/일자 일괄 설정 모달 -->
+  <!-- ===================================================================== -->
+  <div id="bulkSchoolModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-teal-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="building-2" class="w-5 h-5"></i>
+          <h3 class="font-bold text-base">학교실시 대상자 병원/일자 일괄 설정</h3>
+        </div>
+        <button type="button" onclick="closeModal('bulkSchoolModal')" class="text-teal-100 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="submitBulkSchoolUpdate(event)" class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          현재 <strong>'학교실시 (제출필요X)'</strong>로 지정된 모든 교직원의 검진병원명과 검진일자 텍스트를 한 번에 일괄 반영합니다.
+        </p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">검진병원명 텍스트 <span class="text-rose-500">*</span></label>
+          <input type="text" id="bulkSchoolHospitalInput" required placeholder="예: 학교출장검진 (한국건강관리협회)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">검진일자 (선택)</label>
+          <input type="text" id="bulkSchoolDateInput" maxlength="10" placeholder="예: 5.13 또는 2026.05.13" oninput="sanitizeDateTyping(this)" onblur="normalizeDateField(this)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('bulkSchoolModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-teal-600 hover:bg-teal-700 text-white">일괄 적용</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 모달 5: 교직원 1명 개별 추가 모달 -->
+  <!-- ===================================================================== -->
+  <div id="addStaffModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-800 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5"></i>
+          <h3 class="font-bold text-base">교직원 1명 추가</h3>
+        </div>
+        <button type="button" onclick="closeModal('addStaffModal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="submitAddStaff(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">부서 <span class="text-rose-500">*</span></label>
+          <input type="text" id="newStaffDept" required placeholder="예: 교무부" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">성명 <span class="text-rose-500">*</span></label>
+          <input type="text" id="newStaffName" required placeholder="예: 홍길동" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer pt-1">
+          <input type="checkbox" id="newStaffIsSchool" class="rounded text-teal-600 focus:ring-teal-500" />
+          <span class="text-xs font-semibold text-slate-700">학교실시 (제출필요X) 대상으로 바로 지정</span>
+        </label>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('addStaffModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white">추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 모달 6: 명단 비우기 / 초기화 모달 -->
+  <!-- ===================================================================== -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          <h3 class="font-bold text-base">명단 비우기 / 초기화</h3>
+        </div>
+        <button type="button" onclick="closeModal('resetModal')" class="text-rose-100 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          원하시는 초기화 작업을 선택해 주세요. 전체 비우기를 선택하면 등록된 모든 명단과 입력 내역이 삭제됩니다.
+        </p>
+        <div class="space-y-2">
+          <button type="button" onclick="clearAllStaff()" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white transition">
+            전체 명단 완전히 비우기
+          </button>
+          <button type="button" onclick="restoreSampleStaff()" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            테스트용 샘플 명단으로 복원
+          </button>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="button" onclick="closeModal('resetModal')" class="px-4 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Firebase & 애플리케이션 핵심 로직 (Firestore 컬렉션 실시간 동기화) -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // 전역 상태 관리
+    window.appState = {
+      staffList: [],
+      isAdmin: false,
+      mySubmittedIds: new Set(), // 현재 기기/세션에서 본인이 입력한 항목 ID
+      currentUserUid: null,
+      db: null,
+      colRef: null,
+      useCloud: false
+    };
+
+    // 초기 샘플 데이터 (관리자가 원클릭으로 불러올 수 있는 예시 명단)
+    const SAMPLE_DATA = [
+      { id: 's01', order: 1, dept: '교무부', name: '김지훈', status: 'SCHOOL', hospital: '학교출장검진', date: '2026.04.10' },
+      { id: 's02', order: 2, dept: '교무부', name: '이서연', status: 'SUBMITTED', hospital: '한마음내과의원', date: '2026.05.12' },
+      { id: 's03', order: 3, dept: '교무부', name: '박민재', status: 'PENDING', hospital: '', date: '' },
+      { id: 's04', order: 4, dept: '연구부', name: '최유진', status: 'PENDING', hospital: '', date: '' },
+      { id: 's05', order: 5, dept: '연구부', name: '정현우', status: 'SCHOOL', hospital: '학교출장검진', date: '2026.04.10' },
+      { id: 's06', order: 6, dept: '생활안전부', name: '강도윤', status: 'SUBMITTED', hospital: '한국건강관리협회', date: '2026.06.03' },
+      { id: 's07', order: 7, dept: '생활안전부', name: '조수빈', status: 'PENDING', hospital: '', date: '' },
+      { id: 's08', order: 8, dept: '1학년부', name: '윤서준', status: 'PENDING', hospital: '', date: '' },
+      { id: 's09', order: 9, dept: '2학년부', name: '장하은', status: 'SCHOOL', hospital: '학교출장검진', date: '2026.04.10' },
+      { id: 's10', order: 10, dept: '3학년부', name: '임시우', status: 'PENDING', hospital: '', date: '' },
+      { id: 's11', order: 11, dept: '행정실', name: '한지민', status: 'SCHOOL', hospital: '학교출장검진', date: '2026.04.10' },
+      { id: 's12', order: 12, dept: '행정실', name: '오준혁', status: 'PENDING', hospital: '', date: '' },
+      { id: 's13', order: 13, dept: '급식실', name: '서미영', status: 'SCHOOL', hospital: '관할보건소 실시', date: '2026.03.20' },
+      { id: 's14', order: 14, dept: '급식실', name: '신혜진', status: 'SCHOOL', hospital: '관할보건소 실시', date: '2026.03.20' }
+    ];
+
+    window.getSampleData = () => JSON.parse(JSON.stringify(SAMPLE_DATA));
+
+    // 단일 교직원 문서 실시간 저장 (동시 접속 시 다른 교직원 입력과 충돌 방지)
+    window.saveSingleStaff = async function(staffItem) {
+      const idx = window.appState.staffList.findIndex(s => s.id === staffItem.id);
+      if (idx >= 0) {
+        window.appState.staffList[idx] = { ...window.appState.staffList[idx], ...staffItem };
+      } else {
+        window.appState.staffList.push(staffItem);
+      }
+      renderAll();
+
+      if (window.appState.useCloud && window.appState.colRef && window.appState.currentUserUid) {
+        try {
+          const itemDoc = doc(window.appState.colRef, staffItem.id);
+          await setDoc(itemDoc, {
+            ...staffItem,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+        } catch (err) {
+          console.error("개별 항목 저장 오류:", err);
+          showToast("클라우드 저장 중 오류가 발생했습니다.", "error");
+        }
+      }
+    };
+
+    // 단일 교직원 문서 삭제
+    window.deleteSingleStaff = async function(staffId) {
+      window.appState.staffList = window.appState.staffList.filter(s => s.id !== staffId);
+      renderAll();
+
+      if (window.appState.useCloud && window.appState.colRef && window.appState.currentUserUid) {
+        try {
+          await deleteDoc(doc(window.appState.colRef, staffId));
+        } catch (err) {
+          console.error("삭제 오류:", err);
+          showToast("삭제 중 오류가 발생했습니다.", "error");
+        }
+      }
+    };
+
+    // 전체 명단 일괄 동기화 (엑셀 업로드 / 학교실시 일괄 설정 / 초기화)
+    window.saveStaffData = async function(newList, replaceAll = false) {
+      const normalizedList = newList.map((item, idx) => ({
+        ...item,
+        order: typeof item.order === 'number' ? item.order : idx + 1
+      }));
+
+      const prevIds = new Set(window.appState.staffList.map(s => s.id));
+      const nextIds = new Set(normalizedList.map(s => s.id));
+
+      window.appState.staffList = normalizedList;
+      renderAll();
+
+      if (window.appState.useCloud && window.appState.colRef && window.appState.currentUserUid) {
+        try {
+          const db = window.appState.db;
+          const colRef = window.appState.colRef;
+
+          // Firestore batch는 최대 500개 단위이므로 청크 분할 처리
+          const operations = [];
+          if (replaceAll) {
+            prevIds.forEach(oldId => {
+              if (!nextIds.has(oldId)) {
+                operations.push({ type: 'delete', ref: doc(colRef, oldId) });
+              }
+            });
+          }
+          normalizedList.forEach(item => {
+            operations.push({
+              type: 'set',
+              ref: doc(colRef, item.id),
+              data: { ...item, updatedAt: new Date().toISOString() }
+            });
+          });
+
+          for (let i = 0; i < operations.length; i += 450) {
+            const batch = writeBatch(db);
+            const chunk = operations.slice(i, i + 450);
+            chunk.forEach(op => {
+              if (op.type === 'delete') batch.delete(op.ref);
+              else batch.set(op.ref, op.data, { merge: true });
+            });
+            await batch.commit();
+          }
+        } catch (err) {
+          console.error("일괄 저장 오류:", err);
+          showToast("클라우드 일괄 저장 중 오류가 발생했습니다.", "error");
+        }
+      }
+    };
+
+    // Firebase 초기화 및 실시간 컬렉션 동기화 설정
+    async function initStorage() {
+      const badge = document.getElementById('syncStatusBadge');
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-tb-check-2026';
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+
+          // 규칙 3 준수: 반드시 인증 완료 후 Firestore 접근
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          if (auth.currentUser) {
+            window.appState.currentUserUid = auth.currentUser.uid;
+            // 규칙 1 준수: /artifacts/{appId}/public/data/{collectionName} 경로 사용
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'tb_checkup_2026_staff');
+            window.appState.db = db;
+            window.appState.colRef = colRef;
+            window.appState.useCloud = true;
+
+            if (badge) {
+              badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 클라우드 연동됨`;
+              badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200";
+            }
+
+            // 규칙 2 준수: 복합 쿼리 없이 전체 컬렉션 구독 후 메모리 정렬
+            onSnapshot(colRef, (snapshot) => {
+              const items = [];
+              snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                items.push({
+                  id: docSnap.id,
+                  order: typeof data.order === 'number' ? data.order : 9999,
+                  dept: data.dept || '',
+                  name: data.name || '',
+                  status: data.status || 'PENDING',
+                  hospital: data.hospital || '',
+                  date: data.date || '',
+                  submittedByUid: data.submittedByUid || ''
+                });
+                // 본인이 이 기기 세션에서 제출한 내역이면 자동 인식
+                if (data.submittedByUid && data.submittedByUid === window.appState.currentUserUid) {
+                  window.appState.mySubmittedIds.add(docSnap.id);
+                }
+              });
+
+              items.sort((a, b) => a.order - b.order);
+              window.appState.staffList = items;
+              renderAll();
+            }, (error) => {
+              console.error("실시간 동기화 오류:", error);
+              showToast("실시간 동기화 연결 상태를 확인해 주세요.", "error");
+            });
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn("클라우드 연결 대신 세션 모드로 작동합니다:", e);
+      }
+
+      // Fallback: 로컬 세션 모드
+      if (badge) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> 세션 모드`;
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200";
+      }
+      window.appState.staffList = window.getSampleData();
+      renderAll();
+    }
+
+    // 페이지 로드 시 초기화
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initStorage();
+    });
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- UI 렌더링 및 사용자 인터랙션 스크립트 -->
+  <!-- ===================================================================== -->
+  <script>
+    const ADMIN_PASSWORD = "802059";
+
+    // 토스트 메시지 표시
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-slate-900 text-white border-slate-700",
+        error: "bg-rose-600 text-white border-rose-500",
+        info: "bg-blue-600 text-white border-blue-500"
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.success}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // 모달 열기/닫기
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove("hidden");
+        el.classList.add("flex");
+      }
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      }
+    }
+
+    // 전체 UI 갱신
+    function renderAll() {
+      updateDeptFilterOptions();
+      renderTable();
+      lucide.createIcons();
+    }
+
+    // 부서 드롭다운 옵션 업데이트
+    function updateDeptFilterOptions() {
+      const select = document.getElementById("deptFilter");
+      const currentVal = select.value;
+      const depts = [...new Set(window.appState.staffList.map(s => s.dept).filter(Boolean))];
+
+      select.innerHTML = `<option value="ALL">전체 부서 (${depts.length}개)</option>`;
+      depts.forEach(dept => {
+        const opt = document.createElement("option");
+        opt.value = dept;
+        opt.textContent = dept;
+        select.appendChild(opt);
+      });
+
+      if (depts.includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    // 메인 테이블 렌더링
+    function renderTable() {
+      const tbody = document.getElementById("staffTableBody");
+      const emptyState = document.getElementById("emptyState");
+      const deptFilter = document.getElementById("deptFilter").value;
+      const statusFilter = document.getElementById("statusFilter").value;
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+      const isAdmin = window.appState.isAdmin;
+
+      const filtered = window.appState.staffList.filter(item => {
+        if (deptFilter !== "ALL" && item.dept !== deptFilter) return false;
+        if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
+        if (keyword) {
+          const matchName = (item.name || "").toLowerCase().includes(keyword);
+          const matchDept = (item.dept || "").toLowerCase().includes(keyword);
+          if (!matchName && !matchDept) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        const quickBtn = document.getElementById("emptyAdminQuickBtn");
+        if (quickBtn) {
+          if (isAdmin && window.appState.staffList.length === 0) {
+            quickBtn.classList.remove("hidden");
+          } else {
+            quickBtn.classList.add("hidden");
+          }
+        }
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      tbody.innerHTML = filtered.map((staff, idx) => {
+        const isMine = window.appState.mySubmittedIds.has(staff.id);
+        const canSeeDetails = isAdmin || isMine;
+
+        // 상태 배지 HTML
+        let statusBadge = "";
+        if (staff.status === "SCHOOL") {
+          statusBadge = `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              학교실시 (제출필요X)
+            </span>`;
+        } else if (staff.status === "SUBMITTED") {
+          statusBadge = `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              제출완료 ${isMine && !isAdmin ? '<span class="ml-0.5 text-[10px] bg-blue-600 text-white px-1.5 py-0.2 rounded">본인</span>' : ''}
+            </span>`;
+        } else {
+          statusBadge = `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              미제출
+            </span>`;
+        }
+
+        // 검진병원명 & 검진일자 셀 렌더링 (관리자 모드 vs 일반 모드)
+        let hospitalCell = "";
+        let dateCell = "";
+        let actionCell = "";
+
+        if (isAdmin) {
+          // 관리자 모드: 엑셀처럼 인라인 직접 편집 + 상태 토글 + 삭제
+          hospitalCell = `
+            <input type="text" value="${escapeHtml(staff.hospital || '')}"
+              placeholder="검진병원명 입력"
+              onchange="adminUpdateField('${staff.id}', 'hospital', this.value)"
+              class="admin-cell-input text-sm text-slate-800" />
+          `;
+          dateCell = `
+            <input type="text" value="${escapeHtml(staff.date || '')}"
+              placeholder="2026.xx.xx"
+              maxlength="10"
+              oninput="sanitizeDateTyping(this)"
+              onblur="normalizeDateField(this); adminUpdateField('${staff.id}', 'date', this.value)"
+              class="admin-cell-input text-sm font-mono text-slate-800" />
+          `;
+          actionCell = `
+            <div class="flex items-center justify-center gap-1.5">
+              <button onclick="adminToggleSchool('${staff.id}')"
+                title="${staff.status === 'SCHOOL' ? '학교실시 해제' : '학교실시(제출필요X)로 지정'}"
+                class="px-2 py-1 rounded-lg text-xs font-semibold border transition ${
+                  staff.status === 'SCHOOL'
+                    ? 'bg-teal-600 text-white border-teal-600 hover:bg-teal-700'
+                    : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-teal-50 hover:text-teal-700'
+                }">
+                ${staff.status === 'SCHOOL' ? '학교실시✓' : '학교실시'}
+              </button>
+              <button onclick="adminDeleteStaff('${staff.id}')"
+                title="행 삭제"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        } else {
+          // 일반 교직원 모드
+          if (staff.status === "SCHOOL") {
+            // 학교실시 대상자는 관리자가 일괄 업로드/입력한 병원명과 일자 텍스트를 그대로 노출
+            const dispHospital = staff.hospital ? escapeHtml(staff.hospital) : "학교출장검진";
+            const dispDate = staff.date ? escapeHtml(staff.date) : "-";
+            hospitalCell = `<span class="text-teal-800 text-xs sm:text-sm font-semibold">${dispHospital}</span>`;
+            dateCell = `<span class="text-teal-800 text-xs sm:text-sm font-mono font-medium">${dispDate}</span>`;
+            actionCell = `<span class="text-xs font-semibold text-teal-600">대상 아님</span>`;
+          } else if (staff.status === "SUBMITTED") {
+            if (canSeeDetails) {
+              // 방금 본인이 입력한 항목은 본인이 확인할 수 있도록 노출
+              hospitalCell = `<span class="font-semibold text-blue-900">${escapeHtml(staff.hospital)}</span>`;
+              dateCell = `<span class="font-mono font-semibold text-blue-900">${escapeHtml(staff.date)}</span>`;
+              actionCell = `
+                <button onclick="openEntryModal('${staff.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+                  내역 수정
+                </button>`;
+            } else {
+              // 타인의 제출 내역은 개인정보 보호를 위해 마스킹
+              hospitalCell = `
+                <span class="inline-flex items-center gap-1.5 text-slate-400 text-xs select-none">
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                  제출 완료 (비공개)
+                </span>`;
+              dateCell = `<span class="text-slate-400 text-xs font-mono select-none">2026.●●.●●</span>`;
+              actionCell = `
+                <button onclick="openEntryModal('${staff.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+                  수정
+                </button>`;
+            }
+          } else {
+            // 미제출 상태
+            hospitalCell = `<span class="text-slate-300 text-xs">미입력</span>`;
+            dateCell = `<span class="text-slate-300 text-xs">미입력</span>`;
+            actionCell = `
+              <button onclick="openEntryModal('${staff.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition">
+                입력하기
+              </button>`;
+          }
+        }
+
+        const rowBg = staff.status === "SCHOOL"
+          ? "bg-teal-50/30"
+          : (isMine && !isAdmin ? "bg-blue-50/40" : "");
+
+        return `
+          <tr class="${rowBg} transition-colors">
+            <td class="py-3 px-3 text-center text-xs font-medium text-slate-500">${idx + 1}</td>
+            <td class="py-3 px-4 font-medium text-slate-700 whitespace-nowrap">${escapeHtml(staff.dept)}</td>
+            <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(staff.name)}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3 px-4">${hospitalCell}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${dateCell}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">${actionCell}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // HTML 이스케이프
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // 입력 중(oninput)에는 숫자와 점(.)만 허용하여 커서 튐과 '5.13 -> 51.3' 오류 방지
+    function sanitizeDateTyping(input) {
+      input.value = input.value.replace(/[^0-9.]/g, "");
+    }
+
+    // 문자열 날짜를 '2026.MM.DD' 표준 형식으로 변환하는 순수 함수
+    function normalizeDateString(raw) {
+      if (!raw) return "";
+      const cleaned = String(raw).trim().replace(/[-/]/g, ".");
+      if (!cleaned) return "";
+
+      // 1) 점이 포함된 경우 (예: 5.13, 05.13, 2026.5.13, 2026.05.13, 26.5.13)
+      if (cleaned.includes(".")) {
+        const parts = cleaned.split(".").filter(p => p !== "");
+        if (parts.length === 2) {
+          const m = parts[0].padStart(2, "0");
+          const d = parts[1].padStart(2, "0");
+          if (m.length <= 2 && d.length <= 2) {
+            return `2026.${m}.${d}`;
+          }
+        } else if (parts.length === 3) {
+          const y = parts[0].length === 2 ? `20${parts[0]}` : parts[0];
+          const m = parts[1].padStart(2, "0");
+          const d = parts[2].padStart(2, "0");
+          if (y.length === 4 && m.length <= 2 && d.length <= 2) {
+            return `${y}.${m}.${d}`;
+          }
+        }
+        return cleaned;
+      }
+
+      // 2) 숫자만 입력된 경우 (예: 0513, 513, 20260513)
+      const digits = cleaned.replace(/[^0-9]/g, "");
+      if (digits.length === 8) {
+        return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`;
+      }
+      if (digits.length === 4) {
+        return `2026.${digits.slice(0, 2)}.${digits.slice(2, 4)}`;
+      }
+      if (digits.length === 3) {
+        return `2026.0${digits[0]}.${digits.slice(1, 3)}`;
+      }
+      return cleaned;
+    }
+
+    // 포커스 아웃(onblur) 시 입력창 값을 깔끔하게 포맷팅
+    function normalizeDateField(input) {
+      input.value = normalizeDateString(input.value);
+    }
+
+    // 교직원 본인 입력 모달 열기
+    function openEntryModal(staffId) {
+      const staff = window.appState.staffList.find(s => s.id === staffId);
+      if (!staff) return;
+
+      document.getElementById("entryStaffId").value = staff.id;
+      document.getElementById("entryStaffInfo").textContent = `${staff.dept} · ${staff.name}`;
+
+      // 본인이 방금 입력한 경우이거나 관리자인 경우 기존 값 채워줌, 아니면 빈 칸으로 시작 (개인정보 보호)
+      const isMine = window.appState.mySubmittedIds.has(staff.id);
+      if (isMine || window.appState.isAdmin) {
+        document.getElementById("entryHospital").value = staff.hospital || "";
+        document.getElementById("entryDate").value = staff.date || "";
+      } else {
+        document.getElementById("entryHospital").value = "";
+        document.getElementById("entryDate").value = "";
+      }
+
+      openModal("entryModal");
+      setTimeout(() => document.getElementById("entryHospital").focus(), 100);
+    }
+
+    // 교직원 본인 입력 제출 처리
+    async function submitStaffEntry(e) {
+      e.preventDefault();
+      const id = document.getElementById("entryStaffId").value;
+      const hospital = document.getElementById("entryHospital").value.trim();
+      const dateInput = document.getElementById("entryDate");
+      const date = normalizeDateString(dateInput.value);
+      dateInput.value = date;
+
+      if (!hospital) {
+        showToast("검진병원명을 입력해 주세요.", "error");
+        return;
+      }
+      if (!/^\d{4}\.\d{2}\.\d{2}$/.test(date)) {
+        showToast("검진일자를 올바른 형식(예: 5.13 또는 2026.05.13)으로 입력해 주세요.", "error");
+        return;
+      }
+
+      const target = window.appState.staffList.find(item => item.id === id);
+      if (!target) return;
+
+      const updatedItem = {
+        ...target,
+        status: "SUBMITTED",
+        hospital,
+        date,
+        submittedByUid: window.appState.currentUserUid || "local_user"
+      };
+
+      // 본인이 입력한 내역으로 기록 (본인 화면에서만 열람 가능하도록)
+      window.appState.mySubmittedIds.add(id);
+
+      closeModal("entryModal");
+      await window.saveSingleStaff(updatedItem);
+      showToast("제출이 완료되었습니다! 본인 입력 내역만 화면에 표시됩니다.", "success");
+    }
+
+    // =========================================================================
+    // 관리자 인증 및 기능
+    // =========================================================================
+    function handleAdminButtonClick() {
+      if (window.appState.isAdmin) {
+        logoutAdmin();
+      } else {
+        document.getElementById("adminPasswordInput").value = "";
+        document.getElementById("adminLoginError").classList.add("hidden");
+        openModal("adminLoginModal");
+        setTimeout(() => document.getElementById("adminPasswordInput").focus(), 100);
+      }
+    }
+
+    function verifyAdminPassword(e) {
+      e.preventDefault();
+      const input = document.getElementById("adminPasswordInput").value.trim();
+      if (input === ADMIN_PASSWORD) {
+        window.appState.isAdmin = true;
+        closeModal("adminLoginModal");
+
+        // UI 전환
+        document.getElementById("adminPanel").classList.remove("hidden");
+        document.getElementById("privacyBanner").classList.add("hidden");
+        const btn = document.getElementById("adminToggleBtn");
+        btn.innerHTML = `<i data-lucide="unlock" class="w-4 h-4 text-amber-400"></i><span>관리자 모드 ON</span>`;
+        btn.className = "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm bg-amber-500 hover:bg-amber-600 text-slate-950";
+
+        renderAll();
+        showToast("관리자 모드로 로그인되었습니다.", "info");
+      } else {
+        document.getElementById("adminLoginError").classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      window.appState.isAdmin = false;
+      document.getElementById("adminPanel").classList.add("hidden");
+      document.getElementById("privacyBanner").classList.remove("hidden");
+
+      const btn = document.getElementById("adminToggleBtn");
+      btn.innerHTML = `<i data-lucide="lock" class="w-4 h-4"></i><span>관리자 페이지</span>`;
+      btn.className = "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm bg-slate-800 hover:bg-slate-900 text-white";
+
+      renderAll();
+      showToast("관리자 모드가 종료되었습니다.");
+    }
+
+    // 관리자 인라인 수정
+    async function adminUpdateField(id, field, value) {
+      let trimmed = value.trim();
+      if (field === "date") {
+        trimmed = normalizeDateString(trimmed);
+      }
+      const target = window.appState.staffList.find(item => item.id === id);
+      if (!target) return;
+
+      const next = { ...target, [field]: trimmed };
+      // 병원명이나 날짜가 입력되었고 학교실시가 아니면 자동으로 제출완료 처리
+      if (next.status !== "SCHOOL") {
+        if (next.hospital || next.date) {
+          next.status = "SUBMITTED";
+        } else {
+          next.status = "PENDING";
+        }
+      }
+      await window.saveSingleStaff(next);
+      showToast("수정 사항이 실시간 저장되었습니다.");
+    }
+
+    // 관리자 학교실시 토글
+    async function adminToggleSchool(id) {
+      const target = window.appState.staffList.find(item => item.id === id);
+      if (!target) return;
+
+      const next = target.status === "SCHOOL"
+        ? { ...target, status: "PENDING", hospital: "", date: "" }
+        : { ...target, status: "SCHOOL", hospital: target.hospital || "학교출장검진", date: target.date || "" };
+
+      await window.saveSingleStaff(next);
+      showToast("대상 상태가 변경되었습니다.");
+    }
+
+    // 학교실시 병원명/일자 일괄 설정 모달 열기
+    function openBulkSchoolModal() {
+      const existingSchool = window.appState.staffList.find(s => s.status === "SCHOOL");
+      document.getElementById("bulkSchoolHospitalInput").value = existingSchool?.hospital || "학교출장검진";
+      document.getElementById("bulkSchoolDateInput").value = existingSchool?.date || "";
+      openModal("bulkSchoolModal");
+    }
+
+    // 학교실시 병원명/일자 일괄 적용 처리
+    async function submitBulkSchoolUpdate(e) {
+      e.preventDefault();
+      const hospital = document.getElementById("bulkSchoolHospitalInput").value.trim();
+      const dateRaw = document.getElementById("bulkSchoolDateInput").value.trim();
+      const date = dateRaw ? normalizeDateString(dateRaw) : "";
+
+      if (!hospital) {
+        showToast("일괄 적용할 검진병원명을 입력해 주세요.", "error");
+        return;
+      }
+
+      let count = 0;
+      const updated = window.appState.staffList.map(item => {
+        if (item.status === "SCHOOL") {
+          count++;
+          return { ...item, hospital, date };
+        }
+        return item;
+      });
+
+      closeModal("bulkSchoolModal");
+      if (count === 0) {
+        showToast("현재 '학교실시'로 지정된 교직원이 없습니다.", "error");
+        return;
+      }
+
+      await window.saveStaffData(updated, false);
+      showToast(`학교실시 대상자 ${count}명의 병원명/일자가 일괄 반영되었습니다.`);
+    }
+
+    // 관리자 행 삭제
+    async function adminDeleteStaff(id) {
+      await window.deleteSingleStaff(id);
+      showToast("해당 교직원 항목이 삭제되었습니다.");
+    }
+
+    // 개별 추가 모달
+    function openAddStaffModal() {
+      document.getElementById("newStaffDept").value = "";
+      document.getElementById("newStaffName").value = "";
+      document.getElementById("newStaffIsSchool").checked = false;
+      openModal("addStaffModal");
+    }
+
+    async function submitAddStaff(e) {
+      e.preventDefault();
+      const dept = document.getElementById("newStaffDept").value.trim();
+      const name = document.getElementById("newStaffName").value.trim();
+      const isSchool = document.getElementById("newStaffIsSchool").checked;
+
+      if (!dept || !name) return;
+
+      const maxOrder = window.appState.staffList.reduce((max, s) => Math.max(max, s.order || 0), 0);
+      const newEntry = {
+        id: "staff_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        order: maxOrder + 1,
+        dept,
+        name,
+        status: isSchool ? "SCHOOL" : "PENDING",
+        hospital: isSchool ? "학교출장검진" : "",
+        date: ""
+      };
+
+      closeModal("addStaffModal");
+      await window.saveSingleStaff(newEntry);
+      showToast(`${dept} ${name} 선생님이 추가되었습니다.`);
+    }
+
+    // =========================================================================
+    // 엑셀 업로드 / 붙여넣기 / 다운로드 (SheetJS)
+    // =========================================================================
+    function openBulkImportModal() {
+      document.getElementById("pasteDataArea").value = "";
+      document.getElementById("excelFileInput").value = "";
+      openModal("bulkImportModal");
+    }
+
+    // 엑셀 파일 업로드 처리
+    function handleExcelFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false });
+
+          const parsed = parseRawRows(rows);
+          if (parsed.length === 0) {
+            showToast("엑셀에서 유효한 [부서, 성명] 데이터를 찾지 못했습니다.", "error");
+            return;
+          }
+
+          await applyImportedRows(parsed);
+          closeModal("bulkImportModal");
+        } catch (err) {
+          console.error(err);
+          showToast("엑셀 파일을 읽는 중 오류가 발생했습니다.", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // 텍스트 붙여넣기 처리
+    async function processPastedData() {
+      const rawText = document.getElementById("pasteDataArea").value.trim();
+      if (!rawText) {
+        showToast("붙여넣을 명단 내용을 입력해 주세요.", "error");
+        return;
+      }
+
+      const lines = rawText.split(/\r?\n/);
+      const rows = lines.map(line => line.split(/\t|,/).map(cell => cell.trim()));
+      const parsed = parseRawRows(rows);
+
+      if (parsed.length === 0) {
+        showToast("인식된 데이터가 없습니다. [부서]와 [성명]을 입력해 주세요.", "error");
+        return;
+      }
+
+      await applyImportedRows(parsed);
+      closeModal("bulkImportModal");
+    }
+
+    // 2차원 배열 파싱 (부서, 성명, [선택: 검진병원명/학교실시], [선택: 검진일자])
+    function parseRawRows(rows) {
+      const defaultSchoolHospital = document.getElementById("importDefaultSchoolHospital")?.value.trim() || "";
+      const defaultSchoolDateRaw = document.getElementById("importDefaultSchoolDate")?.value.trim() || "";
+      const defaultSchoolDate = defaultSchoolDateRaw ? normalizeDateString(defaultSchoolDateRaw) : "";
+
+      const result = [];
+      rows.forEach((row, index) => {
+        if (!row || row.length < 2) return;
+        const col0 = String(row[0] || "").trim();
+        const col1 = String(row[1] || "").trim();
+        const col2 = String(row[2] || "").trim();
+        const col3 = String(row[3] || "").trim();
+
+        // 첫 줄이 '부서', '성명' 헤더인 경우 건너뜀
+        if (index === 0 && (col0.includes("부서") || col1.includes("성명") || col1.includes("이름"))) {
+          return;
+        }
+        if (!col0 && !col1) return;
+
+        // 3열에 내용이 있으면 '학교실시 (제출필요X)'로 자동 지정하고 업로드한 병원명/일자 텍스트를 그대로 표시
+        const hasBulkInfo = col2.length > 0;
+        const isGenericKeyword = col2 === "학교실시" || col2 === "제외" || col2 === "불필요";
+        const resolvedHospital = hasBulkInfo
+          ? (isGenericKeyword ? (defaultSchoolHospital || "학교출장검진") : col2)
+          : "";
+        const resolvedDate = hasBulkInfo
+          ? (col3 ? normalizeDateString(col3) : defaultSchoolDate)
+          : "";
+
+        result.push({
+          id: "imp_" + Date.now() + "_" + index + "_" + Math.random().toString(36).slice(2, 5),
+          dept: col0 || "미지정",
+          name: col1 || "성명미상",
+          status: hasBulkInfo ? "SCHOOL" : "PENDING",
+          hospital: resolvedHospital,
+          date: resolvedDate
+        });
+      });
+      return result;
+    }
+
+    async function applyImportedRows(parsedList) {
+      const mode = document.querySelector('input[name="importMode"]:checked').value;
+      const isReplace = mode === "REPLACE";
+      const startOrder = isReplace
+        ? 1
+        : window.appState.staffList.reduce((max, s) => Math.max(max, s.order || 0), 0) + 1;
+
+      const orderedImported = parsedList.map((item, idx) => ({
+        ...item,
+        order: startOrder + idx
+      }));
+
+      const finalList = isReplace
+        ? orderedImported
+        : [...window.appState.staffList, ...orderedImported];
+
+      await window.saveStaffData(finalList, isReplace);
+      showToast(`총 ${parsedList.length}명의 교직원 명단이 실시간 반영되었습니다.`);
+    }
+
+    // 명단 등록용 샘플 엑셀 양식 다운로드
+    function downloadTemplateExcel() {
+      const wb = XLSX.utils.book_new();
+      const wsData = [
+        ["부서", "성명", "검진병원명(학교실시 대상만 입력)", "검진일자(학교실시 대상만 입력)"],
+        ["교무부", "홍길동", "", ""],
+        ["연구부", "김영희", "", ""],
+        ["행정실", "박철수", "학교출장검진(한국건강관리협회)", "2026.05.13"],
+        ["급식실", "이철수", "보건소 실시", "2026.03.20"]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      ws["!cols"] = [{ wch: 16 }, { wch: 14 }, { wch: 30 }, { wch: 24 }];
+      XLSX.utils.book_append_sheet(wb, ws, "교직원명단양식");
+      XLSX.writeFile(wb, "2026년_교직원_결핵검진_명단등록양식.xlsx");
+    }
+
+    // 결과 엑셀 다운로드 (관리자 전용)
+    function downloadExcel() {
+      if (!window.appState.isAdmin) {
+        showToast("관리자 페이지에서만 엑셀 다운로드가 가능합니다.", "error");
+        return;
+      }
+
+      const list = window.appState.staffList;
+      if (list.length === 0) {
+        showToast("다운로드할 데이터가 없습니다.", "error");
+        return;
+      }
+
+      const header = ["번호", "부서", "성명", "제출상태", "검진병원명", "검진일자"];
+      const rows = list.map((item, idx) => {
+        let statusText = "미제출";
+        if (item.status === "SCHOOL") statusText = "학교실시 (제출필요X)";
+        else if (item.status === "SUBMITTED") statusText = "제출완료";
+
+        return [
+          idx + 1,
+          item.dept,
+          item.name,
+          statusText,
+          item.hospital || "",
+          item.date || ""
+        ];
+      });
+
+      const wb = XLSX.utils.book_new();
+      const wsData = [
+        ["2026년 교직원 일반결핵검진 실시결과 (자체 보관 문서)"],
+        [`출력일시: ${new Date().toLocaleDateString("ko-KR")}`],
+        [],
+        header,
+        ...rows
+      ];
+
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      ws["!cols"] = [
+        { wch: 8 },
+        { wch: 18 },
+        { wch: 14 },
+        { wch: 24 },
+        { wch: 28 },
+        { wch: 16 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, "결핵검진실시결과");
+      XLSX.writeFile(wb, "2026년_교직원_일반결핵검진_실시결과_관리자용.xlsx");
+      showToast("엑셀 파일이 다운로드되었습니다.");
+    }
+
+    // 초기화 모달 액션
+    function openResetModal() {
+      openModal("resetModal");
+    }
+
+    async function clearAllStaff() {
+      closeModal("resetModal");
+      await window.saveStaffData([], true);
+      showToast("전체 명단이 초기화되었습니다. 엑셀 명단을 등록해 주세요.");
+    }
+
+    async function restoreSampleStaff() {
+      closeModal("resetModal");
+      await window.saveStaffData(window.getSampleData(), true);
+      showToast("예시 명단으로 복원되었습니다.");
+    }
+  </script>
+</body>
+</html>
